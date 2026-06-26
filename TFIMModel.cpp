@@ -206,6 +206,7 @@ TFIMModel::vdotStates(const State& state1, const EigenInfo& eigenInfo1,
 // uses the parity projection: Z_sector = prod_k(w0+w1+w2+w3) ± prod_k(w0-w1-w2+w3),
 // with sign determined by targetParity.
 double TFIMModel::calcTotalZ(const EigenInfo& eigenInfo, double T) {
+    if (T == 0.0) return 1.0;
     double Z         = 0.0;
     double gsEnergy  = eigenInfo.gsEnergy;
 
@@ -236,6 +237,7 @@ double TFIMModel::calcTotalZ(const EigenInfo& eigenInfo, double T) {
 bool TFIMModel::printInfo = false;
 
 double TFIMModel::calcStatesZ(const std::vector<State>& states, double T) {
+    if (T == 0.0) return 1.0;
     double E0 = states[0].en;
     double Z = 0.0;
     for (const auto& s : states)
@@ -274,6 +276,7 @@ std::vector<State> TFIMModel::getStateInfoToZTol(const EigenInfo& eigenInfo,
                                        " -> ", ZActual / ZTotal));
 
         if (ZActual >= target) {
+            if (T == 0.0) { states.resize(1); return states; }
             // Trim to the minimum prefix whose cumulative Z reaches target.
             double E0 = states[0].en, cumZ = 0.0;
             for (std::size_t k = 0; k < states.size(); ++k) {
