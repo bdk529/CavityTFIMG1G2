@@ -71,6 +71,7 @@ NANOBIND_ADD_MODULE(CavityTFIMPhotonCounting
     py.cpp
     version.cpp
     options.cpp
+    TFIMModel.cpp
 )
 
 IF (USE_MKL)
