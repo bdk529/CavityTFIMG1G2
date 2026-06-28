@@ -10,8 +10,8 @@ Building CavityTFIMPhotonCounting:
    
   2.  Initialize git submodules:
       
-      In the main directory, run these two commands consecutively:
-           git submodule init
+      In the main directory, run these two commands consecutively: \
+           git submodule init \
            git submodule update
       
       Alternatively, when cloning the repository, this step can be
@@ -21,8 +21,8 @@ Building CavityTFIMPhotonCounting:
   4.  run cmake and make:
 
       In the main repository directory, create a subdirectory 'build'
-      and run cmake in Release mode (optimized):
-           mkdir build
-           cd build
-           cmake -DCMAKE_BUILD_TYPE=Release ..
+      and run cmake in Release mode (optimized): \
+           mkdir build \
+           cd build \
+           cmake -DCMAKE_BUILD_TYPE=Release .. \
            make
