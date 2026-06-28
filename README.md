@@ -18,7 +18,7 @@ Building CavityTFIMPhotonCounting:
       automated by running:
            git clone --recurse-submodules https://bitbucket.org/......
     
-  3.  run cmake and make:
+  4.  run cmake and make:
 
       In the main repository directory, create a subdirectory 'build'
       and run cmake in Release mode (optimized):
