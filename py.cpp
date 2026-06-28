@@ -76,6 +76,9 @@ NB_MODULE(CavityTFIMPhotonCounting, m) {
 
     // State: one eigenstate (energy, sector label, per-block eigenstate indices).
     nb::class_<State>(m, "State")
+        .def(nb::init<>())
+        .def(nb::init<double, std::string, std::vector<int>>(),
+             nb::arg("en"), nb::arg("sector"), nb::arg("positions"))
         .def_rw("en",        &State::en)
         .def_rw("sector",    &State::sector)
         .def_rw("positions", &State::positions)
