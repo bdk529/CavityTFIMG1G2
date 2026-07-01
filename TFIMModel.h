@@ -84,6 +84,29 @@ public:
                                                     double maxExEnergy);
     static std::complex<double> vdotStates(const State& state1, const EigenInfo& eigenInfo1,
                                             const State& state2, const EigenInfo& eigenInfo2);
+    // <state|M|state>
+    static std::complex<double> evalMatOnStates(const MatInfo& matInfo,
+                                                 const State& state,
+                                                 const EigenInfo& eigenInfo);
+    // <stateL|M|stateR>
+    static std::complex<double> evalMatOnStates(const MatInfo& matInfo,
+                                                 const State& stateL,
+                                                 const EigenInfo& eigenInfoL,
+                                                 const State& stateR,
+                                                 const EigenInfo& eigenInfoR);
+    // <state|M1 M2|state>
+    static std::complex<double> evalMatMatOnStates(const MatInfo& matInfo1,
+                                                    const MatInfo& matInfo2,
+                                                    const State& state,
+                                                    const EigenInfo& eigenInfo);
+    // <stateL|M1 M2|stateR>
+    static std::complex<double> evalMatMatOnStates(const MatInfo& matInfo1,
+                                                    const MatInfo& matInfo2,
+                                                    const State& stateL,
+                                                    const EigenInfo& eigenInfoL,
+                                                    const State& stateR,
+                                                    const EigenInfo& eigenInfoR);
+
     static double calcTotalZ(const EigenInfo& eigenInfo, double T);
     static double calcStatesZ(const std::vector<State>& states, double T);
     static std::vector<State> getStateInfoToZTol(const EigenInfo& eigenInfo,

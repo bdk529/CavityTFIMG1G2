@@ -139,6 +139,34 @@ NB_MODULE(CavityTFIMPhotonCounting, m) {
         .def_static("vdotStates", &TFIMModel::vdotStates,
              "Product of per-block inner products <state1|state2>. Returns 0 for cross-sector pairs.",
              nb::arg("state1"), nb::arg("eigenInfo1"), nb::arg("state2"), nb::arg("eigenInfo2"))
+        .def_static("evalMatOnStates",
+             nb::overload_cast<const MatInfo&, const State&, const EigenInfo&>(
+                 &TFIMModel::evalMatOnStates),
+             "<state|M|state>",
+             nb::arg("matInfo"), nb::arg("state"), nb::arg("eigenInfo"))
+        .def_static("evalMatOnStates",
+             nb::overload_cast<const MatInfo&, const State&, const EigenInfo&,
+                               const State&, const EigenInfo&>(
+                 &TFIMModel::evalMatOnStates),
+             "<stateL|M|stateR>",
+             nb::arg("matInfo"), nb::arg("stateL"), nb::arg("eigenInfoL"),
+             nb::arg("stateR"), nb::arg("eigenInfoR"))
+        .def_static("evalMatMatOnStates",
+             nb::overload_cast<const MatInfo&, const MatInfo&,
+                               const State&, const EigenInfo&>(
+                 &TFIMModel::evalMatMatOnStates),
+             "<state|M1 M2|state>",
+             nb::arg("matInfo1"), nb::arg("matInfo2"),
+             nb::arg("state"), nb::arg("eigenInfo"))
+        .def_static("evalMatMatOnStates",
+             nb::overload_cast<const MatInfo&, const MatInfo&,
+                               const State&, const EigenInfo&,
+                               const State&, const EigenInfo&>(
+                 &TFIMModel::evalMatMatOnStates),
+             "<stateL|M1 M2|stateR>",
+             nb::arg("matInfo1"), nb::arg("matInfo2"),
+             nb::arg("stateL"), nb::arg("eigenInfoL"),
+             nb::arg("stateR"), nb::arg("eigenInfoR"))
         .def_static("calcTotalZ", &TFIMModel::calcTotalZ,
              "Parity-projected partition function summed over both sectors.",
              nb::arg("eigenInfo"), nb::arg("T"))

@@ -199,6 +199,143 @@ TFIMModel::vdotStates(const State& state1, const EigenInfo& eigenInfo1,
 }
 
 // ---------------------------------------------------------------------------
+// evalMatOnStates / evalMatMatOnStates
+// ---------------------------------------------------------------------------
+// Core helpers receive pre-selected eigenvectors and matrices.
+// Both use prefix/suffix products instead of dividing out individual overlaps,
+// which is division-free and correct even if a block overlap is exactly zero.
+//
+// evalMatOnStates formula (M block-diagonal):
+//   <ψL|M|ψR> = Σ_i  (∏_{j≠i} <sL_j|sR_j>) · <sL_i|M_i|sR_i>
+//
+// evalMatMatOnStates formula:
+//   diagonal (same block):    Σ_i  (∏_{j≠i} <sL_j|sR_j>) · <sL_i|M1_i M2_i|sR_i>
+//   off-diagonal (diff blocks): Σ_{i≠k} (∏_{j≠i,j≠k} <sL_j|sR_j>) · <sL_i|M1_i|sR_i> · <sL_k|M2_k|sR_k>
+//   Off-diagonal coefficients use a range-product table (division-free, O(N²)).
+
+static std::complex<double> evalMatCore(
+    const std::vector<Eigen::MatrixXcd>& mats,
+    const std::vector<Eigen::VectorXcd>& sL,
+    const std::vector<Eigen::VectorXcd>& sR)
+{
+    int n = static_cast<int>(mats.size());
+
+    std::vector<std::complex<double>> blockOv(n);
+    for (int i = 0; i < n; ++i)
+        blockOv[i] = sL[i].dot(sR[i]);
+
+    std::vector<std::complex<double>> prefix(n + 1, 1.0), suffix(n + 1, 1.0);
+    for (int i = 0;     i < n; ++i) prefix[i + 1] = prefix[i] * blockOv[i];
+    for (int i = n - 1; i >= 0; --i) suffix[i]    = suffix[i + 1] * blockOv[i];
+
+    std::complex<double> val = 0.0;
+    for (int i = 0; i < n; ++i)
+        val += prefix[i] * suffix[i + 1] * sL[i].dot(mats[i] * sR[i]);
+    return val;
+}
+
+static std::complex<double> evalMatMatCore(
+    const std::vector<Eigen::MatrixXcd>& mats1,
+    const std::vector<Eigen::MatrixXcd>& mats2,
+    const std::vector<Eigen::VectorXcd>& sL,
+    const std::vector<Eigen::VectorXcd>& sR)
+{
+    int n = static_cast<int>(mats1.size());
+
+    std::vector<std::complex<double>> blockOv(n), matOv1(n), matOv2(n), matMatOv(n);
+    for (int i = 0; i < n; ++i) {
+        blockOv[i]  = sL[i].dot(sR[i]);
+        matOv1[i]   = sL[i].dot(mats1[i] * sR[i]);
+        matOv2[i]   = sL[i].dot(mats2[i] * sR[i]);
+        matMatOv[i] = sL[i].dot(mats1[i] * (mats2[i] * sR[i]));
+    }
+
+    std::vector<std::complex<double>> prefix(n + 1, 1.0), suffix(n + 1, 1.0);
+    for (int i = 0;     i < n; ++i) prefix[i + 1] = prefix[i] * blockOv[i];
+    for (int i = n - 1; i >= 0; --i) suffix[i]    = suffix[i + 1] * blockOv[i];
+
+    // Range-product table: rp[a][b] = ∏_{m=a}^{b-1} blockOv[m], rp[a][a] = 1.
+    // For i < k: coeff(i,k) = prefix[i] * rp[i+1][k] * suffix[k+1]
+    // For i > k: coeff(i,k) = prefix[k] * rp[k+1][i] * suffix[i+1]
+    std::vector<std::vector<std::complex<double>>> rp(n + 1,
+        std::vector<std::complex<double>>(n + 1, 1.0));
+    for (int a = 0; a < n; ++a)
+        for (int b = a + 1; b <= n; ++b)
+            rp[a][b] = rp[a][b - 1] * blockOv[b - 1];
+
+    std::complex<double> val = 0.0;
+
+    // Diagonal: M1 and M2 act on the same block.
+    for (int i = 0; i < n; ++i)
+        val += prefix[i] * suffix[i + 1] * matMatOv[i];
+
+    // Off-diagonal: M1 on block i, M2 on block k ≠ i.
+    for (int i = 0; i < n; ++i) {
+        for (int k = 0; k < n; ++k) {
+            if (i == k) continue;
+            std::complex<double> coeff = (i < k)
+                ? prefix[i] * rp[i + 1][k] * suffix[k + 1]
+                : prefix[k] * rp[k + 1][i] * suffix[i + 1];
+            val += coeff * matOv1[i] * matOv2[k];
+        }
+    }
+    return val;
+}
+
+// Build the per-block left/right eigenvector lists for a given state/eigenInfo pair.
+static std::vector<Eigen::VectorXcd> stateVecs(const State& state, const EigenInfo& info) {
+    const SectorEigenInfo& si = (state.sector == "even") ? info.even : info.odd;
+    int n = static_cast<int>(state.positions.size());
+    std::vector<Eigen::VectorXcd> vecs(n);
+    for (int i = 0; i < n; ++i)
+        vecs[i] = si.evs[i].col(state.positions[i]);
+    return vecs;
+}
+
+std::complex<double> TFIMModel::evalMatOnStates(
+    const MatInfo& matInfo, const State& state, const EigenInfo& eigenInfo)
+{
+    const std::string& sector = state.sector;
+    const std::vector<Eigen::MatrixXcd>& mats = (sector == "even") ? matInfo.even : matInfo.odd;
+    auto vecs = stateVecs(state, eigenInfo);
+    return evalMatCore(mats, vecs, vecs);
+}
+
+std::complex<double> TFIMModel::evalMatOnStates(
+    const MatInfo& matInfo,
+    const State& stateL, const EigenInfo& eigenInfoL,
+    const State& stateR, const EigenInfo& eigenInfoR)
+{
+    if (stateL.sector != stateR.sector) return {0.0, 0.0};
+    const std::string& sector = stateL.sector;
+    const std::vector<Eigen::MatrixXcd>& mats = (sector == "even") ? matInfo.even : matInfo.odd;
+    return evalMatCore(mats, stateVecs(stateL, eigenInfoL), stateVecs(stateR, eigenInfoR));
+}
+
+std::complex<double> TFIMModel::evalMatMatOnStates(
+    const MatInfo& matInfo1, const MatInfo& matInfo2,
+    const State& state, const EigenInfo& eigenInfo)
+{
+    const std::string& sector = state.sector;
+    const std::vector<Eigen::MatrixXcd>& m1 = (sector == "even") ? matInfo1.even : matInfo1.odd;
+    const std::vector<Eigen::MatrixXcd>& m2 = (sector == "even") ? matInfo2.even : matInfo2.odd;
+    auto vecs = stateVecs(state, eigenInfo);
+    return evalMatMatCore(m1, m2, vecs, vecs);
+}
+
+std::complex<double> TFIMModel::evalMatMatOnStates(
+    const MatInfo& matInfo1, const MatInfo& matInfo2,
+    const State& stateL, const EigenInfo& eigenInfoL,
+    const State& stateR, const EigenInfo& eigenInfoR)
+{
+    if (stateL.sector != stateR.sector) return {0.0, 0.0};
+    const std::string& sector = stateL.sector;
+    const std::vector<Eigen::MatrixXcd>& m1 = (sector == "even") ? matInfo1.even : matInfo1.odd;
+    const std::vector<Eigen::MatrixXcd>& m2 = (sector == "even") ? matInfo2.even : matInfo2.odd;
+    return evalMatMatCore(m1, m2, stateVecs(stateL, eigenInfoL), stateVecs(stateR, eigenInfoR));
+}
+
+// ---------------------------------------------------------------------------
 // calcTotalZ
 // ---------------------------------------------------------------------------
 // Partition function summed over both parity sectors.
