@@ -659,3 +659,32 @@ TFIMModel::calcJWG1G2(const State& baseState,
     for (auto& [k, v] : GParts[1]) G2 += std::norm(v);
     return {G1, G2};
 }
+
+// calcJWG1
+// ---------------------------------------------------------------------------
+double
+TFIMModel::calcJWG1(const State& baseState,
+                    const AllEs& allEs, const AllOverlaps& allOverlaps,
+                    double wi0, double gamma, double pruningTol, bool pInfo)
+{
+    const std::string& sector = baseState.sector;
+    const SectorEs& sEs = (sector == "even") ? allEs.even : allEs.odd;
+
+    double E10 = sEs.E1 - baseState.en - allEs.DExp;
+
+    const SectorOverlaps& sOv = (sector == "even") ? allOverlaps.even : allOverlaps.odd;
+    int numBlocks = static_cast<int>(baseState.positions.size());
+    std::vector<OverlapTree> possiblePaths(numBlocks);
+    for (int i = 0; i < numBlocks; ++i)
+        possiblePaths[i] = sOv[i][baseState.positions[i]];
+
+    auto [GParts, GCounts] = calcApproxGPartsImpl(possiblePaths, {E10},
+                                                   wi0, gamma, pruningTol);
+
+    if (pInfo)
+        python_print("States used for G1: ", GCounts[0]);
+
+    double G1 = 0.0;
+    for (auto& [k, v] : GParts[0]) G1 += std::norm(v);
+    return G1;
+}

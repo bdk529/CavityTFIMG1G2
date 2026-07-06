@@ -186,6 +186,11 @@ NB_MODULE(CavityTFIMPhotonCounting, m) {
              nb::arg("baseState"), nb::arg("allEs"), nb::arg("allOverlaps"),
              nb::arg("wi0"), nb::arg("gamma"), nb::arg("pruningTol"),
              nb::arg("printInfo") = false)
+        .def_static("calcJWG1", &TFIMModel::calcJWG1,
+             "Compute G1 only for one eigenstate (skips the G2 DFS entirely).",
+             nb::arg("baseState"), nb::arg("allEs"), nb::arg("allOverlaps"),
+             nb::arg("wi0"), nb::arg("gamma"), nb::arg("pruningTol"),
+             nb::arg("printInfo") = false)
         .def_rw_static("printInfo", &TFIMModel::printInfo,
              "When True, getStateInfoToZTol prints pool size and Z fraction to the Python terminal.")
         ;

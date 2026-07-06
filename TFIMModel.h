@@ -124,6 +124,12 @@ public:
                    double wi0, double gamma, double pruningTol,
                    bool printInfo = false);
 
+    // Compute G1 only (skips the G2 DFS entirely).
+    static double calcJWG1(const State& baseState,
+                            const AllEs& allEs, const AllOverlaps& allOverlaps,
+                            double wi0, double gamma, double pruningTol,
+                            bool printInfo = false);
+
     // When true, getStateInfoToZTol prints pool size and Z fraction to the Python terminal.
     static bool printInfo;
 };
