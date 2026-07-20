@@ -82,9 +82,6 @@ inline std::logic_error logic_errorF(Args... args)
 // print information to Python's terminal (e.g. Jupyter)
 extern void python_print(const std::string& s);
 
-// check for Python signals (e.g. CTRL+C)
-extern void python_checkSignals();
-
 // print formatted information to Python's terminal (e.g. Jupyter)
 template <class ... Args>
 inline void python_print(Args... args)

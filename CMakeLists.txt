@@ -69,8 +69,6 @@ NANOBIND_ADD_MODULE(CavityTFIMPhotonCounting
     NOMINSIZE   # keep the project's -O3 (max optimizations)
 
     py.cpp
-    version.cpp
-    options.cpp
     TFIMModel.cpp
 )
 
