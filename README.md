@@ -1,10 +1,10 @@
-CavityTFIMPhotonCounting -- a simple C++/Python library for Efficient g2 calculations for 1d TFIM
+CavityTFIMG1G2 -- a simple C++/Python library for Efficient g2 calculations for 1d TFIM
 ----------------------------------------------------------------------------------
 
 INSTALLATION:
 =================
 
-Building CavityTFIMPhotonCounting:
+Building CavityTFIMG1G2:
 
   1.  Clone the git repository
    
